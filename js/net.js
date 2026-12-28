@@ -39,6 +39,7 @@ class Host {
   recv(c, m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi') {
+      if (m.tok === this.P.get(this.hp).tok) m.tok += '-2'; // host opened their own link in a second tab
       if (this.kicked.has(m.tok)) return c.send({ t: 'bye', why: 'The host removed you from this room.' });
       if (this.P.size >= 12 && ![...this.P.values()].some(p => p.tok === m.tok)) return c.send({ t: 'bye', why: 'This room is full (12 players).' });
       const id = this.join(m, c); if (this.game && this.game.sync) this.game.sync(o => c.send({ t: 'r', m: o }));
