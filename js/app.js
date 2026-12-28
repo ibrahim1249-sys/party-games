@@ -83,7 +83,7 @@ function game(v, fresh) {
   const next = v.next ? (amHost() ? `<button class="btn gold" data-next>${esc(v.next)}</button>` : `<p class="foot" style="text-align:center;margin:0">${esc(P(S.host).n)} moves things along</p>`) : '';
   app.innerHTML = bar(G.name, v.round ? 'Round ' + v.round : '') + (v.tot ? '<div class="timer"><i></i></div>' : '') + `<section class="sheet ${fresh ? 'in' : ''}">${b}</section>` + (v.scores ? next + board(v.scores) : next) + '<div class="pls" id="prog"></div>';
   if (v.pad) { paintAll(); if (v.pad === 'draw') drawing(); } if (v.arena) arena(v.arena === 'still');
-  if (fresh) scrollTo(0, 0); if (v.input && !v.pad && matchMedia('(pointer:fine)').matches) $('#in').focus();
+  if (fresh) scrollTo({ top: 0, behavior: 'instant' }); if (v.input && !v.pad && matchMedia('(pointer:fine)').matches) $('#in').focus();
 }
 function status(v) {
   const pr = $('#prog'); if (pr) pr.innerHTML = v.prog ? v.prog.map(([id, d]) => { const p = P(id); return `<span class="pl ${d ? 'ok' : 'wait'}">${dot(p)}${esc(p.n)}</span>`; }).join('') : '';
