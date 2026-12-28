@@ -13,11 +13,11 @@ function lev(a, b) {
 const same = (a, b) => { a = norm(a).replace(/s$/, ''); b = norm(b).replace(/s$/, ''); return a === b || (a.length > 4 && b.length > 4 && lev(a, b) < 2); };
 // Hands out prompts without repeats, even between visits.
 function deal(key, arr) {
-  let used = []; try { used = JSON.parse(localStorage['used_' + key] || '[]'); } catch (e) {}
+  let used = []; try { used = JSON.parse(localStorage['used_' + (dark ? 'x_' : '') + key] || '[]'); } catch (e) {}
   let left = arr.map((_, i) => i).filter(i => !used.includes(i));
   if (!left.length) { used = []; left = arr.map((_, i) => i); }
   const i = pickOne(left); used.push(i);
-  try { localStorage['used_' + key] = JSON.stringify(used); } catch (e) {}
+  try { localStorage['used_' + (dark ? 'x_' : '') + key] = JSON.stringify(used); } catch (e) {}
   return arr[i];
 }
 
@@ -45,11 +45,11 @@ function base(H) {
 const MAKE = {
   bluff(H) {
     const g = base(H); g.rounds = 5; let q, lies, opts, votes;
-    const go = () => { g.newRound(); q = deal('bluff', CONTENT.bluff); lies = {}; votes = {}; g.to('write', 75, toVote); };
+    const go = () => { g.newRound(); q = deal('bluff', C('bluff')); lies = {}; votes = {}; g.to('write', 75, toVote); };
     const toVote = () => {
       opts = [{ l: q[1], real: true, by: [] }];
       for (const p in lies) { const o = opts.find(o => !o.real && norm(o.l) === norm(lies[p])); o ? o.by.push(p) : opts.push({ l: lies[p], by: [p] }); }
-      for (const d of shuffle(CONTENT.bluff)) { if (opts.length >= 4) break; if (!opts.some(o => same(o.l, d[1]))) opts.push({ l: d[1], by: [] }); }
+      for (const d of shuffle(C('bluff'))) { if (opts.length >= 4) break; if (!opts.some(o => same(o.l, d[1]))) opts.push({ l: d[1], by: [] }); }
       opts = shuffle(opts); g.to('vote', 45, reveal);
     };
     const reveal = () => {
@@ -78,7 +78,7 @@ const MAKE = {
 
   punch(H) {
     const g = base(H); g.rounds = 5; let q, ans, order, votes;
-    const go = () => { g.newRound(); q = deal('punch', CONTENT.punch); ans = {}; votes = {}; g.to('write', 90, toVote); };
+    const go = () => { g.newRound(); q = deal('punch', C('punch')); ans = {}; votes = {}; g.to('write', 90, toVote); };
     const toVote = () => { order = shuffle(Object.keys(ans)); if (order.length < 2) return reveal(); g.to('vote', 45, reveal); };
     const reveal = () => {
       const n = Object.keys(votes).length;
@@ -109,7 +109,7 @@ const MAKE = {
     const next = () => {
       queue = queue.filter(p => H.isOn(p)); if (!queue.length) return H.over();
       drawer = queue.shift(); g.newRound(); ops = []; feed = []; got = []; word = '';
-      opts = []; while (opts.length < 3) { const w = deal('sketch', CONTENT.sketch); if (!opts.includes(w)) opts.push(w); }
+      opts = []; while (opts.length < 3) { const w = deal('sketch', C('sketch')); if (!opts.includes(w)) opts.push(w); }
       H.raw({ k: 'clear' }); g.to('pick', 15, () => draw(pickOne(opts)));
     };
     const draw = w => { word = w; g.to('draw', 80, reveal); };
@@ -145,12 +145,12 @@ const MAKE = {
 
   imposter(H) {
     const g = base(H); g.rounds = 3; let cat, word, imp, votes, first, caught, opts, stole;
-    const go = () => { g.newRound(); cat = pickOne(Object.keys(CONTENT.imposter)); word = pickOne(CONTENT.imposter[cat]); imp = pickOne(g.ps); first = pickOne(g.ps); votes = {}; caught = stole = false; g.to('talk', 240, vote); };
+    const go = () => { g.newRound(); cat = pickOne(Object.keys(C('imposter'))); word = pickOne(C('imposter')[cat]); imp = pickOne(g.ps); first = pickOne(g.ps); votes = {}; caught = stole = false; g.to('talk', 240, vote); };
     const vote = () => g.to('vote', 40, tally);
     const tally = () => {
       const c = {}; Object.values(votes).forEach(v => c[v] = (c[v] || 0) + 1); const top = Math.max(0, ...Object.values(c));
       caught = top > 0 && c[imp] === top && Object.values(c).filter(x => x === top).length === 1;
-      if (caught && H.isOn(imp)) { opts = shuffle([word, ...shuffle(CONTENT.imposter[cat].filter(w => w !== word)).slice(0, 5)]); g.to('steal', 25, reveal); } else reveal();
+      if (caught && H.isOn(imp)) { opts = shuffle([word, ...shuffle(C('imposter')[cat].filter(w => w !== word)).slice(0, 5)]); g.to('steal', 25, reveal); } else reveal();
     };
     const reveal = () => {
       if (!caught) g.add(imp, 300); else if (stole) g.add(imp, 200);
@@ -179,7 +179,7 @@ const MAKE = {
 
   likely(H) {
     const g = base(H); g.rounds = 8; let q, votes;
-    const go = () => { g.newRound(); q = deal('likely', CONTENT.likely); votes = {}; g.to('vote', 40, reveal); };
+    const go = () => { g.newRound(); q = deal('likely', C('likely')); votes = {}; g.to('vote', 40, reveal); };
     const tally = () => { const c = {}; for (const p in votes) (c[votes[p]] = c[votes[p]] || []).push(p); return Object.entries(c).sort((a, b) => b[1].length - a[1].length); };
     const reveal = () => { const t = tally(), top = t.length ? t[0][1].length : 0; t.filter(x => x[1].length === top).forEach(x => x[1].forEach(p => g.add(p, 100))); g.to('reveal'); };
     g.start = go;
@@ -198,7 +198,7 @@ const MAKE = {
 
   hive(H) {
     const g = base(H); g.rounds = 7; let q, ans, groups;
-    const go = () => { g.newRound(); q = deal('hive', CONTENT.hive); ans = {}; g.to('write', 40, reveal); };
+    const go = () => { g.newRound(); q = deal('hive', C('hive')); ans = {}; g.to('write', 40, reveal); };
     const reveal = () => {
       groups = []; for (const p in ans) { const o = groups.find(o => same(o.l, ans[p])); o ? o.ps.push(p) : groups.push({ l: ans[p], ps: [p] }); }
       groups.sort((a, b) => b.ps.length - a.ps.length); groups.forEach(o => o.ps.length > 1 && o.ps.forEach(p => g.add(p, o.ps.length * 50))); g.to('reveal');
@@ -218,7 +218,7 @@ const MAKE = {
 
   ball(H) {
     const g = base(H); g.rounds = 7; let q, ans, rank;
-    const go = () => { g.newRound(); q = deal('ball', CONTENT.ball); ans = {}; g.to('write', 40, reveal); };
+    const go = () => { g.newRound(); q = deal('ball', C('ball')); ans = {}; g.to('write', 40, reveal); };
     const reveal = () => {
       rank = Object.entries(ans).map(([p, x]) => ({ p, x, d: Math.abs(x - q[1]) })).sort((a, b) => a.d - b.d);
       const ds = [...new Set(rank.map(r => r.d))]; rank.forEach(r => { r.pl = ds.indexOf(r.d); const s = [300, 200, 100][r.pl] || 0; if (s) g.add(r.p, s + (r.d === 0 ? 200 : 0)); }); g.to('reveal');
@@ -278,7 +278,7 @@ const MAKE = {
 
   trivia(H) {
     const g = base(H); g.rounds = 10; let q, opts, votes, streak = {};
-    const go = () => { g.newRound(); q = deal('trivia', CONTENT.trivia); opts = shuffle(q.slice(2)); votes = {}; g.to('vote', 18, reveal); };
+    const go = () => { g.newRound(); q = deal('trivia', C('trivia')); opts = shuffle(q.slice(2)); votes = {}; g.to('vote', 18, reveal); };
     const reveal = () => {
       g.ps.forEach(p => { const v = votes[p]; if (v && opts[v.i] === q[2]) { streak[p] = (streak[p] || 0) + 1; g.add(p, 500 + Math.round(500 * v.f) + Math.min(streak[p] - 1, 4) * 50); } else streak[p] = 0; });
       g.to('reveal', 10, () => g.nextOr(go));
@@ -299,7 +299,7 @@ const MAKE = {
 
   react(H) {
     const g = base(H); g.rounds = 7; let ms, rank, fakes;
-    const go = () => { g.newRound(); ms = {}; const wait = 2 + Math.random() * 5; fakes = Math.random() < .5 ? [[.35 + Math.random() * .4, pickOne(['ORANGE', 'BLUE', 'BANG?', 'NOT YET'])]] : []; g.to('hold', wait, () => { if (!g.dead) g.to('go', 4, reveal); }); g.tot = 0; };
+    const go = () => { g.newRound(); ms = {}; const wait = 2 + Math.random() * 5; fakes = Math.random() < .5 ? [[.35 + Math.random() * .4, pickOne(C('fakes'))]] : []; g.to('hold', wait, () => { if (!g.dead) g.to('go', 4, reveal); }); g.tot = 0; };
     const reveal = () => {
       rank = Object.entries(ms).map(([p, x]) => ({ p, x })).sort((a, b) => a.x - b.x); const ok = rank.filter(r => r.x < 9000);
       ok.forEach((r, i) => g.add(r.p, [300, 200, 100][i] || 50)); rank.filter(r => r.x >= 9000).forEach(r => g.add(r.p, -100)); g.to('reveal');
@@ -336,12 +336,30 @@ const MAKE = {
     g.view = p => {
       if (g.ph === 'reveal') return g.v({ h: H.name(who) + '’s lie was…', scores: g.gain, next: queue.length ? 'Next person' : 'See final scores', list: opts.map((o, i) => ({ l: o.l, hi: o.lie, tag: o.lie ? 'The lie' : 'True', by: [], votes: Object.keys(votes).filter(v => votes[v] === i) })).sort((a, b) => b.hi - a.hi) });
       if (!g.ps.includes(p)) return g.late();
-      if (g.ph === 'write') return g.v({ h: 'Two truths and a lie', prog: g.prog(), ...(g.done.has(p) ? { wait: 'Saved. Practise your poker face.' } : { p: 'About you. They’ll be shuffled.', three: 1 }) });
+      if (g.ph === 'write') return g.v({ h: 'Two truths and a lie', prog: g.prog(), ...(g.done.has(p) ? { wait: 'Saved. Practise your poker face.' } : { p: dark ? 'About you, and the filthier the better. They’ll be shuffled.' : 'About you. They’ll be shuffled.', three: 1 }) });
       if (p === who) return g.v({ h: 'They’re guessing your lie', wait: 'Look innocent.', prog: g.prog() });
       return g.v({ h: 'Which one is ' + H.name(who) + '’s lie?', prog: g.prog(), ...(g.done.has(p) ? { wait: 'Vote in. Make them sweat.' } : { choices: opts.map((o, i) => ({ i, l: o.l })) }) });
     };
     return g;
   }
+};
+
+MAKE.never = H => {
+  const g = base(H); g.rounds = 10; let q, votes;
+  const go = () => { g.newRound(); q = deal('never', DARK.never); votes = {}; g.to('vote', 30, reveal); };
+  const reveal = () => { for (const p in votes) if (votes[p] === 0) g.add(p, 100); g.to('reveal'); };
+  g.start = go;
+  g.msg = (p, m) => {
+    if (g.ph === 'vote' && m.a === 'pick' && g.ps.includes(p) && !g.done.has(p) && (m.i === 0 || m.i === 1)) { votes[p] = m.i; g.mark(p); }
+    else if (g.ph === 'reveal' && m.a === 'next' && H.isHost(p)) g.nextOr(go);
+  };
+  g.view = p => {
+    const h = 'Never have I ever ' + q; const who = i => Object.keys(votes).filter(v => votes[v] === i);
+    if (g.ph === 'reveal') return g.v({ h, p: who(0).length ? 'Guilty parties, explain yourselves.' : 'Not one of you. Sure.', scores: g.gain, next: g.nextLabel(), list: [['Guilty', 0], ['Never', 1]].filter(x => who(x[1]).length).map(([l, i]) => ({ l, hi: i === 0, tag: '', by: who(i), votes: [] })) });
+    if (!g.ps.includes(p)) return g.late();
+    return g.v({ h, prog: g.prog(), ...(g.done.has(p) ? { wait: 'Confession received.' } : { p: 'Everyone sees the answers. Skip it by letting the timer run out.', choices: [{ i: 0, l: 'I have' }, { i: 1, l: 'Never' }] }) });
+  };
+  return g;
 };
 
 const GAMES = [
@@ -357,5 +375,7 @@ const GAMES = [
   { id: 'bomb', n: '10', s: '♥', name: 'Time Bomb', solo: 1, blurb: 'Say one, pass it, pray.', how: 'Say something that fits the category, tap, and pass the phone. No repeats. Whoever is holding it when it blows is out. Nobody knows how long the fuse is.' },
   { id: 'trivia', n: 'J', s: '♣', name: 'Trivia Night', min: 2, blurb: 'Ten questions. Speed counts.', how: 'Ten multiple choice questions from all over. Right answers score more the faster you tap, and streaks add a bonus.' },
   { id: 'react', n: 'Q', s: '♦', name: 'Quick Draw', min: 2, blurb: 'Tap on green. Not before.', how: 'Wait for the screen to go green, then tap as fast as you can. Jump early and you lose points. Watch for fake-outs.' },
-  { id: 'truths', n: 'K', s: '♠', name: 'Two Truths', min: 3, blurb: 'Two are true. One is a lie.', how: 'Everyone writes two true things and one lie about themselves. Take turns being guessed. You score for catching lies and for fooling people.' }
+  { id: 'truths', n: 'K', s: '♠', name: 'Two Truths', min: 3, blurb: 'Two are true. One is a lie.', how: 'Everyone writes two true things and one lie about themselves. Take turns being guessed. You score for catching lies and for fooling people.' },
+  { id: 'never', n: '★', s: '♥', name: 'Never Have I Ever', min: 3, dark: 1, blurb: 'Confess. Everyone sees.', how: 'A confession comes up and you tap “I have” or “Never”. Then everyone sees who’s guilty. Most guilty wins. Don’t want to answer? Let the timer run out.' }
 ];
+const DARK_BLURB = { bluff: 'Filthy facts, filthier lies.', punch: 'Dirtiest answer usually wins.', sketch: 'Yes, you have to draw that.', imposter: 'Same game, worse words.', trail: 'Clean fun. Take a breather.', likely: 'Friendships will be tested.', hive: 'Same gutter, same answer?', ball: 'Size and other numbers.', forehead: 'Act it out. We’re sorry.', bomb: 'Don’t get caught holding it.', trivia: 'Ten very adult questions.', react: 'Don’t go too early.', truths: 'The filthier the better.' };

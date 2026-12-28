@@ -35,7 +35,7 @@ function playBomb() {
     live = false; o.set('idle', `<div class="top"><span></span><button class="ico" data-x aria-label="Close">✕</button></div><div class="slab">Time Bomb</div><p>Say something that fits, tap, pass the phone. No repeats. Don’t be holding it when it blows.</p><button class="btn gold" data-go>Light the fuse</button>`);
   };
   const go = () => {
-    live = true; passes = 0; prompt = deal('bomb', CONTENT.bomb); const total = 18000 + Math.random() * 37000, end = Date.now() + total; Snd.play('go'); draw();
+    live = true; passes = 0; prompt = deal('bomb', C('bomb')); const total = 18000 + Math.random() * 37000, end = Date.now() + total; Snd.play('go'); draw();
     const beat = () => { if (!live) return; const left = end - Date.now(); if (left <= 0) return boom(); Snd.play('tick'); o.later(beat, Math.min(left, 260 + 740 * left / total)); }; beat();
   };
   const draw = () => o.set('', `<div class="top"><span>Passed ${passes}×</span></div><p>Name one:</p><div class="slab" style="font-size:clamp(34px,11vw,64px)">${esc(prompt)}</div><p>Tap anywhere, then pass it on</p>`);
@@ -50,9 +50,9 @@ function playBomb() {
 function playForehead() {
   const o = overlay(); let deck, words, at, right, res, state = 'menu', armed = false, end, ticker; stayAwake();
   const x = '<button class="ico" data-x aria-label="Close">✕</button>';
-  const menu = () => { state = 'menu'; o.set('idle', `<div class="top"><span></span>${x}</div><div class="slab" style="font-size:44px">Forehead</div><p>Pick a deck. 60 seconds.</p><div class="choices" style="width:100%;max-width:380px">${Object.keys(CONTENT.forehead).map(k => `<button class="ch" data-d="${esc(k)}">${esc(k)}</button>`).join('')}</div>`); };
+  const menu = () => { state = 'menu'; o.set('idle', `<div class="top"><span></span>${x}</div><div class="slab" style="font-size:44px">Forehead</div><p>Pick a deck. 60 seconds.</p><div class="choices" style="width:100%;max-width:380px">${Object.keys(C('forehead')).map(k => `<button class="ch" data-d="${esc(k)}">${esc(k)}</button>`).join('')}</div>`); };
   const ready = async () => {
-    state = 'ready'; armed = false; words = shuffle(CONTENT.forehead[deck]); at = 0; right = 0; res = [];
+    state = 'ready'; armed = false; words = shuffle(C('forehead')[deck]); at = 0; right = 0; res = [];
     try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
     let n = 4; const step = () => { n--; if (!n) return start(); Snd.play('tick'); o.set('idle', `<p>Hold it on your forehead, screen facing your friends</p><div class="slab" style="font-size:120px">${n}</div><p>Nod down = got it. Tip up = skip.<br>Or tap right for got it, left for skip.</p>`); o.later(step, 1200); }; step();
   };

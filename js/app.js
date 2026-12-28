@@ -16,14 +16,18 @@ const mini = id => { const p = P(id); return `<span class="mini">${dot(p)}${esc(
 const amHost = () => S && S.you === S.host;
 
 /* ---------- home ---------- */
-const cards = room => `<div class="deck">${GAMES.map(g => { const short = room && !g.solo && S.pl.filter(p => p.on).length < g.min; return `<button class="pc ${short ? 'off' : ''}" data-game="${g.id}"><div class="ix ${'♥♦'.includes(g.s) ? 'red' : ''}">${g.n}<span>${g.s}</span></div><b>${g.name}</b><small>${g.blurb}</small>${g.solo ? '<em>One phone</em>' : g.min > 2 ? `<em>${g.min}+ players</em>` : ''}</button>`; }).join('')}</div>`;
+const darkSw = () => `<button class="dsw" data-dark aria-pressed="${dark}"><span><b>After Dark</b><small>${dark ? 'On. 18+ prompts.' : '18+ version, for adults only'}</small></span><i></i></button>`;
+let okDark = (() => { try { return sessionStorage.adult === '1'; } catch (e) { return false; } })();
+function setDark(on) { dark = on; document.documentElement.classList.toggle('dark', on); }
+function askDark(yes, no) { if (okDark) return yes(); dlg(`<h2>After Dark is 18+</h2><p>Sexual jokes and very personal questions. Only turn it on if everyone playing is an adult and up for it. Anyone can skip anything.</p><button class="btn" data-v="y">${no ? 'I’m 18 or older' : 'We’re all 18 or older'}</button><button class="btn ghost" data-v="">${no ? 'Leave the room' : 'Never mind'}</button>`, v => { if (v) { okDark = true; try { sessionStorage.adult = '1'; } catch (e) {} yes(); } else no && no(); }, !!no); }
+const cards = room => `<div class="deck">${GAMES.filter(g => !g.dark || dark).map(g => { const short = room && !g.solo && S.pl.filter(p => p.on).length < g.min; return `<button class="pc ${short ? 'off' : ''}" data-game="${g.id}"><div class="ix ${'♥♦'.includes(g.s) ? 'red' : ''}">${g.n}<span>${g.s}</span></div><b>${g.name}</b><small>${dark && DARK_BLURB[g.id] || g.blurb}</small>${g.solo ? '<em>One phone</em>' : g.min > 2 ? `<em>${g.min}+ players</em>` : ''}</button>`; }).join('')}</div>`;
 function home(msg) {
   S = null; sig = ''; endAt = 0; document.body.className = ''; const code = (location.hash.slice(1).match(/^[a-z]{4}$/i) || [''])[0].toUpperCase();
   app.innerHTML = `<header class="hero"><h1>Rumpus</h1><p>${code ? 'You’ve been invited. Pick a name and jump in.' : 'Thirteen party games on your phones. No app, no sign-up.'}</p></header>
   <section class="sheet"><div><label for="nm">Your name</label><input id="nm" maxlength="12" autocomplete="off" value="${esc(me.name)}" placeholder="What do they call you?"></div>
   <div class="ems" role="group" aria-label="Your icon">${EMS.map(e => `<button data-em="${e}" aria-pressed="${e === me.em}" aria-label="Icon ${e}">${e}</button>`).join('')}</div>
   ${code ? `<button class="btn" data-join="${code}">Join room ${code}</button><button class="btn ghost" data-nocode>Not my room</button>` : `<button class="btn" data-host>Start a room</button><form class="row" id="jf"><input class="code grow" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="btn gold" style="width:auto">Join</button></form>`}</section>
-  ${code ? '' : `<div class="sec"><h2>The deck</h2><span>Tap a card for the rules</span></div>${cards()}`}<p class="foot">Free, no ads, no accounts. Nothing you type is saved anywhere.</p>`;
+  ${code ? '' : `<div class="sec"><h2>The deck</h2><span>Tap a card for the rules</span></div>${darkSw()}${cards()}`}<p class="foot">Free, no ads, no accounts. Nothing you type is saved anywhere.</p>`;
   if (msg) toast(msg);
 }
 function saveMe() { const n = $('#nm'); if (n) me.name = n.value.trim().slice(0, 12); if (!me.name) { toast('Pick a name first.'); n && n.focus(); return false; } store.set('name', me.name); store.set('em', me.em); return true; }
@@ -37,15 +41,18 @@ function joinRoom(code) {
   Snd.wake(); stayAwake(); history.replaceState(null, '', '#' + code); waiting('Joining ' + code + '…', 'Knocking on the door.');
   guest = new Guest(me, code, onMsg, s => { connState = s; if (s === 'failed') { guest = null; home('Couldn’t reach room ' + code + '. Check the code, and that the host still has it open.'); } else if (s === 'retry') { if (S) toast('Reconnecting…'); else waiting('Joining ' + code + '…', 'Still trying. Make sure the host has the room open on their screen.'); } });
 }
-function leave(msg) { if (host) host.close(); if (guest) guest.close(); host = guest = null; history.replaceState(null, '', location.pathname + location.search); home(msg); }
+function leave(msg) { if (host) host.close(); if (guest) guest.close(); host = guest = null; setDark(false); document.querySelectorAll('dialog').forEach(d => d.close()); history.replaceState(null, '', location.pathname + location.search); home(msg); }
 
 /* ---------- messages from the host ---------- */
 function onMsg(m) {
-  if (m.t === 'bye') { guest = null; history.replaceState(null, '', location.pathname + location.search); return home(m.why); }
+  if (m.t === 'bye') { guest = null; setDark(false); document.querySelectorAll('dialog').forEach(d => d.close()); history.replaceState(null, '', location.pathname + location.search); return home(m.why); }
   if (m.t === 's') { Snd.play(m.s); if (m.s === 'boom') buzz(80); return; }
   if (m.t === 'toast') return toast(m.x);
   if (m.t === 'r') return raw(m.m);
-  if (m.t === 'v') { S = m; render(); }
+  if (m.t === 'v') {
+    if (guest) { if (m.dark && !okDark) { S = m; if (!$('dialog')) askDark(() => { setDark(S.dark); sig = lastK = ''; render(); }, () => leave()); return; } if (!!m.dark !== dark) setDark(!!m.dark); }
+    S = m; render();
+  }
 }
 function raw(m) {
   if (m.k === 'clear') { ink.ops = []; paintAll(); }
@@ -98,7 +105,7 @@ function lobby() {
   const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = S.pl.filter(p => p.on).length;
   app.innerHTML = bar('Rumpus', n === 1 ? 'Just you so far' : n + ' players here') + `<section class="sheet"><div class="lob"><div><p class="p">Room code</p><div class="big">${S.code}</div></div><div class="qr" role="img" aria-label="QR code to join">${q.createSvgTag({ scalable: true, margin: 0 })}</div></div><button class="btn" data-share>Invite friends</button></section>
   <div class="pls">${S.pl.map(p => `<button class="pl ${p.on ? '' : 'away'}" ${amHost() && p.id !== S.you ? `data-kick="${p.id}"` : ''}>${dot(p)}${esc(p.n)}${p.w ? ' 👑' + p.w : ''}</button>`).join('')}</div>
-  <div class="sec"><h2>${amHost() ? 'Pick a game' : esc(P(S.host).n) + ' is picking a game'}</h2></div>${cards(1)}<p class="foot">${amHost() ? 'Keep this page open. If you close it, the room closes too.' : 'You can read the rules while you wait.'}</p>`;
+  <div class="sec"><h2>${amHost() ? 'Pick a game' : esc(P(S.host).n) + ' is picking a game'}</h2></div>${amHost() ? darkSw() : dark ? '<p class="foot" style="margin:0;padding:0">After Dark is on. 18+ only.</p>' : ''}${cards(1)}<p class="foot">${amHost() ? 'Keep this page open. If you close it, the room closes too.' : 'You can read the rules while you wait.'}</p>`;
   scrollTo(0, was ? y : 0);
 }
 function over(win) {
@@ -148,7 +155,7 @@ addEventListener('touchmove', e => { if (!live()) return; if (e.cancelable) e.pr
 addEventListener('keydown', e => { if (!live()) return; const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 }[e.key]; if (d != null) { e.preventDefault(); act({ a: 'dir', d }); } });
 
 /* ---------- pop-ups ---------- */
-function dlg(html, on) { const d = document.createElement('dialog'); d.innerHTML = html; document.body.append(d); d.addEventListener('close', () => d.remove()); d.onclick = e => { if (e.target === d) return d.close(); const b = e.target.closest('button'); if (!b) return; d.close(); on && on(b.dataset.v); }; d.showModal(); }
+function dlg(html, on, must) { const d = document.createElement('dialog'); d.innerHTML = html; document.body.append(d); d.addEventListener('close', () => d.remove()); d.onclick = e => { if (e.target === d) return must || d.close(); const b = e.target.closest('button'); if (!b) return; d.close(); on && on(b.dataset.v); }; if (must) d.addEventListener('cancel', e => e.preventDefault()); d.showModal(); }
 function showGame(id) {
   const g = GAMES.find(g => g.id === id), n = S ? S.pl.filter(p => p.on).length : 0, can = amHost() && n >= g.min;
   const go = g.solo ? '<button class="btn" data-v="solo">Play on this phone</button>' : !S ? '<button class="btn" data-v="room">Start a room</button>' : can ? '<button class="btn" data-v="play">Deal it</button>' : amHost() ? `<button class="btn" disabled>Needs ${g.min} players</button>` : '';
@@ -160,6 +167,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('dialog') || b.closest('div.full')) return; Snd.wake(); const d = b.dataset;
   if (d.em) { me.em = d.em; document.querySelectorAll('[data-em]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
   else if ('host' in d) startHost(); else if (d.join) joinRoom(d.join); else if ('nocode' in d) { me.name = $('#nm').value; history.replaceState(null, '', location.pathname + location.search); home(); }
+  else if ('dark' in d) { const flip = on => { setDark(on); if (host) host.push(); else { me.name = $('#nm').value; home(); } }; dark ? flip(false) : askDark(() => flip(true)); }
   else if ('leave' in d) leave(); else if (d.game) showGame(d.game); else if ('share' in d) share();
   else if (d.pick != null) { Snd.play('tap'); act({ a: 'pick', i: /^\d+$/.test(d.pick) ? +d.pick : d.pick }); }
   else if ('next' in d) act({ a: 'next' }); else if ('again' in d) host && Date.now() - host.endT > 700 && host.play(S.gid);

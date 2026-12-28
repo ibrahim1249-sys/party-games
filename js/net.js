@@ -127,7 +127,7 @@ class Host {
   push() {
     if (!this.hp) return;
     const pl = [...this.P.values()].map(p => ({ id: p.id, n: p.name, e: p.em, c: p.c, on: p.on, sc: p.sc, w: p.w }));
-    this.each((p, send) => send({ t: 'v', v: this.ended ? { k: 'over', over: this.ended } : this.game ? this.game.view(p.id) : { k: 'lobby', lobby: 1 }, pl, you: p.id, host: this.hp, code: this.code, gid: this.gid }));
+    this.each((p, send) => send({ t: 'v', v: this.ended ? { k: 'over', over: this.ended } : this.game ? this.game.view(p.id) : { k: 'lobby', lobby: 1 }, pl, you: p.id, host: this.hp, code: this.code, gid: this.gid, dark }));
   }
   play(id) { this.stopGame(); for (const p of this.P.values()) p.sc = 0; this.gid = id; this.game = MAKE[id](this); this.game.start(); }
   stopGame() { if (this.game) this.game.stop(); this.game = null; this.ended = null; this.gid = ''; }
