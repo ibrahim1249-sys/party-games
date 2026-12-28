@@ -7,7 +7,7 @@ const PEER_OPTS = (() => {
 })();
 const RELAYS = (() => {
   const t = new URLSearchParams(location.search).get('localmq');
-  return t && location.hostname === 'localhost' ? ['ws://localhost:' + t] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  return t && location.hostname === 'localhost' ? ['ws://localhost:' + t] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 })();
 const FORCE_RELAY = location.hostname === 'localhost' && /forcerelay/.test(location.search);
 const TE = new TextEncoder(), TD = new TextDecoder();
@@ -172,7 +172,7 @@ class Guest {
     this.conn = { open: false, send: m => k.seal({ g, m }, o => q.pub(k.topic + '/h', o)) };
   }
   drop() { if (this.peer) this.peer.destroy(); if (this.q) this.q.close(); this.peer = this.q = this.conn = null; }
-  retry(ms = 2000) { if (this.dead || this.waiting) return; this.tries++; if (this.tries > 7) { this.onState('failed'); return this.close(); } this.onState('retry'); this.waiting = setTimeout(() => { this.waiting = 0; this.go(); }, ms); }
+  retry(ms = 2000) { if (this.dead || this.waiting) return; this.tries++; if (this.tries > 8) { this.onState('failed'); return this.close(); } this.onState('retry'); this.waiting = setTimeout(() => { this.waiting = 0; this.go(); }, ms); }
   act(m) { if (this.conn && this.conn.open) this.conn.send({ t: 'a', m }); }
   close() { this.dead = true; clearInterval(this.beat); clearTimeout(this.guard); document.removeEventListener('visibilitychange', this.wake); setTimeout(() => this.drop(), 200); }
 }
