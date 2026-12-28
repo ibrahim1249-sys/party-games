@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rumpus connection check</title><link rel="stylesheet" href="style.css?5"></head><body>
+<main id="app"><h2>Connection check</h2><section class="sheet"><p class="p">Friends can join if the first line works and at least one other line does.</p><div class="list" id="l"></div><a class="btn" style="text-align:center;text-decoration:none" href="./">Back to the games</a></section></main>
+<script src="vendor/peerjs.min.js"></script><script src="js/net.js?5"></script><script>
+const l=document.getElementById('l');
+function test(name,fn){const d=document.createElement('div');d.className='li';d.innerHTML='<b></b><span class="tag">Testing…</span>';d.firstChild.textContent=name;l.append(d);const t=Date.now();let done=false;
+const end=(ok,why)=>{if(done)return;done=true;d.lastChild.textContent=ok?'Works ('+(Date.now()-t)+' ms)':'Blocked or down'+(why?': '+why:'');d.classList.toggle('hi',ok);};setTimeout(()=>end(false,'no answer'),12000);try{fn(end);}catch(e){end(false,e.message);}}
+test('Room service',end=>{const p=new Peer(PEER_OPTS);p.on('open',()=>{end(true);p.destroy();});p.on('error',e=>end(false,e.type));});
+test('Direct phone-to-phone link',end=>{const a=new Peer(PEER_OPTS);a.on('error',e=>end(false,e.type));a.on('connection',c=>c.on('data',()=>end(true)));a.on('open',id=>{const b=new Peer(PEER_OPTS);b.on('error',e=>end(false,e.type));b.on('open',()=>{const c=b.connect(id,{reliable:true});c.on('open',()=>c.send('hi'));});});});
+RELAYS.forEach((u,i)=>test('Backup relay '+(i+1)+' ('+new URL(u).hostname+')',end=>{const t='rumpus/check'+Math.random().toString(36).slice(2);const q=new Mqtt(u,t,()=>{end(true);q.close();},()=>q.pub(t,TE.encode('hi')),()=>end(false,'closed'));}));
+</script></body></html>

@@ -7,7 +7,7 @@ const PEER_OPTS = (() => {
 })();
 const RELAYS = (() => {
   const t = new URLSearchParams(location.search).get('localmq');
-  return t && location.hostname === 'localhost' ? ['ws://localhost:' + t] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  return t && location.hostname === 'localhost' ? ['ws://localhost:' + t] : ['wss://public.cloud.shiftr.io', 'wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 })();
 const FORCE_RELAY = location.hostname === 'localhost' && /forcerelay/.test(location.search);
 const TE = new TextEncoder(), TD = new TextDecoder();
@@ -16,7 +16,8 @@ const TE = new TextEncoder(), TD = new TextDecoder();
 class Mqtt {
   constructor(url, topic, onMsg, onUp, onDown) {
     this.buf = new Uint8Array(0); this.down = onDown; this.onMsg = onMsg; const ws = this.ws = new WebSocket(url, 'mqtt'); ws.binaryType = 'arraybuffer';
-    ws.onopen = () => this.pkt(0x10, [...this.str('MQTT'), 4, 2, 0, 45, ...this.str('rmp' + Math.random().toString(36).slice(2, 14))]);
+    const pub = url.includes('shiftr'); // shiftr's public relay wants the login public/public
+    ws.onopen = () => this.pkt(0x10, [...this.str('MQTT'), 4, pub ? 0xC2 : 2, 0, 45, ...this.str('rmp' + Math.random().toString(36).slice(2, 14)), ...(pub ? [...this.str('public'), ...this.str('public')] : [])]);
     ws.onmessage = e => { const n = new Uint8Array(this.buf.length + e.data.byteLength); n.set(this.buf); n.set(new Uint8Array(e.data), this.buf.length); this.buf = n; this.parse(topic, onUp); };
     ws.onclose = () => { clearInterval(this.beat); if (!this.dead) { this.dead = true; this.down && this.down(); } };
     this.beat = setInterval(() => this.pkt(0xC0, []), 20000);
@@ -172,7 +173,7 @@ class Guest {
     this.conn = { open: false, send: m => k.seal({ g, m }, o => q.pub(k.topic + '/h', o)) };
   }
   drop() { if (this.peer) this.peer.destroy(); if (this.q) this.q.close(); this.peer = this.q = this.conn = null; }
-  retry(ms = 2000) { if (this.dead || this.waiting) return; this.tries++; if (this.tries > 8) { this.onState('failed'); return this.close(); } this.onState('retry'); this.waiting = setTimeout(() => { this.waiting = 0; this.go(); }, ms); }
+  retry(ms = 2000) { if (this.dead || this.waiting) return; this.tries++; if (this.tries > 10) { this.onState('failed'); return this.close(); } this.onState('retry'); this.waiting = setTimeout(() => { this.waiting = 0; this.go(); }, ms); }
   act(m) { if (this.conn && this.conn.open) this.conn.send({ t: 'a', m }); }
   close() { this.dead = true; clearInterval(this.beat); clearTimeout(this.guard); document.removeEventListener('visibilitychange', this.wake); setTimeout(() => this.drop(), 200); }
 }
