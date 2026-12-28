@@ -23,7 +23,7 @@ function home(msg) {
   <section class="sheet"><div><label for="nm">Your name</label><input id="nm" maxlength="12" autocomplete="off" value="${esc(me.name)}" placeholder="What do they call you?"></div>
   <div class="ems" role="group" aria-label="Your icon">${EMS.map(e => `<button data-em="${e}" aria-pressed="${e === me.em}" aria-label="Icon ${e}">${e}</button>`).join('')}</div>
   ${code ? `<button class="btn" data-join="${code}">Join room ${code}</button><button class="btn ghost" data-nocode>Not my room</button>` : `<button class="btn" data-host>Start a room</button><form class="row" id="jf"><input class="code grow" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="btn gold" style="width:auto">Join</button></form>`}</section>
-  ${code ? '' : `<div class="sec"><h2>The deck</h2><span>Tap a card for the rules</span></div>${cards()}`}<p class="foot">Phones connect directly to each other. Nothing you type is saved anywhere.</p>`;
+  ${code ? '' : `<div class="sec"><h2>The deck</h2><span>Tap a card for the rules</span></div>${cards()}`}<p class="foot">Free, no ads, no accounts. Nothing you type is saved anywhere.</p>`;
   if (msg) toast(msg);
 }
 function saveMe() { const n = $('#nm'); if (n) me.name = n.value.trim().slice(0, 12); if (!me.name) { toast('Pick a name first.'); n && n.focus(); return false; } store.set('name', me.name); store.set('em', me.em); return true; }

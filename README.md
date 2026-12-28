@@ -22,6 +22,6 @@ One person starts a room, everyone else joins with the 4-letter code, QR code or
 
 To add your own prompts and questions, edit `js/content.js`.
 
-Phones connect directly to each other with [PeerJS](https://peerjs.com). The host's phone runs the game, so the host has to keep the page open.
+Phones connect directly to each other with [PeerJS](https://peerjs.com). If a network blocks that, they fall back to a public MQTT relay, with messages encrypted using the room code. The host's phone runs the game, so the host has to keep the page open.
 
 Uses PeerJS (MIT), qrcode-generator (MIT), Alfa Slab One and Figtree (OFL).
