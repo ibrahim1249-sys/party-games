@@ -23,7 +23,7 @@ function askDark(yes, no) { if (okDark) return yes(); dlg(`<h2>After Dark is 18+
 const cards = room => `<div class="deck">${GAMES.filter(g => !g.dark || dark).map(g => { const short = room && !g.solo && S.pl.filter(p => p.on).length < g.min; return `<button class="pc ${short ? 'off' : ''}" data-game="${g.id}"><div class="ix ${'♥♦'.includes(g.s) ? 'red' : ''}">${g.n}<span>${g.s}</span></div><b>${g.name}</b><small>${dark && DARK_BLURB[g.id] || g.blurb}</small>${g.solo ? '<em>One phone</em>' : g.min > 2 ? `<em>${g.min}+ players</em>` : ''}</button>`; }).join('')}</div>`;
 function home(msg) {
   S = null; sig = ''; endAt = 0; document.body.className = ''; const code = (location.hash.slice(1).match(/^[a-z]{4}$/i) || [''])[0].toUpperCase();
-  app.innerHTML = `<header class="hero"><h1>Rumpus</h1><p>${code ? 'You’ve been invited. Pick a name and jump in.' : 'Thirteen party games on your phones. No app, no sign-up.'}</p></header>
+  app.innerHTML = `<header class="hero"><h1>Rumpus</h1><p>${code ? 'You’ve been invited. Pick a name and jump in.' : 'Fourteen party games on your phones. No app, no sign-up.'}</p></header>
   <section class="sheet"><div><label for="nm">Your name</label><input id="nm" maxlength="12" autocomplete="off" value="${esc(me.name)}" placeholder="What do they call you?"></div>
   <div class="ems" role="group" aria-label="Your icon">${EMS.map(e => `<button data-em="${e}" aria-pressed="${e === me.em}" aria-label="Icon ${e}">${e}</button>`).join('')}</div>
   ${code ? `<button class="btn" data-join="${code}">Join room ${code}</button><button class="btn ghost" data-nocode>Not my room</button>` : `<button class="btn" data-host>Start a room</button><form class="row" id="jf"><input class="code grow" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="btn gold" style="width:auto">Join</button></form>`}</section>
@@ -76,7 +76,7 @@ function game(v, fresh) {
   let h = v.h ? (v.h.includes('____') ? esc(v.h).replace('____', v.fill ? `<span class="blank">${esc(v.fill)}</span>` : '<span class="blank">&emsp;&emsp;&emsp;</span>') : esc(v.h)) : '';
   let b = '';
   if (v.verdict) b += `<div class="verdict ${v.verdict}">${v.verdict === 'right' ? 'Correct!' : 'Nope.'}</div>`;
-  if (v.secret) b += `<button class="secret hid" data-secret="${esc(v.secret)}">Hold to see your word</button>`; else if (v.cat) b += `<div class="cat">${esc(v.cat)}</div>`;
+  if (v.secret) b += `<button class="secret hid" data-secret="${esc(v.secret)}" data-lab="${esc(v.lab || 'Hold to see your word')}">${esc(v.lab || 'Hold to see your word')}</button>`; else if (v.cat) b += `<div class="cat">${esc(v.cat)}</div>`;
   if (h) b += `<h2>${h}</h2>`; if (v.big) b += `<div class="bigans">${esc(v.big)}</div>`; if (v.p) b += `<p class="p">${esc(v.p)}</p>`;
   if ('mask' in v) b += '<div class="mask"></div>';
   if (v.pad) b += `<canvas class="pad" id="pad" width="720" height="720"></canvas>` + (v.pad === 'draw' ? tools() : '');
@@ -88,7 +88,7 @@ function game(v, fresh) {
   if (v.list) b += `<div class="list">${v.list.map(o => `<div class="li ${o.hi ? 'hi' : ''}"><b>${esc(o.l)}</b>${o.tag || o.by.length ? `<div>${o.tag ? `<span class="tag">${esc(o.tag)}</span> ` : ''}${o.by.map(mini).join('')}</div>` : ''}${o.votes.length ? `<div><span class="tag">Picked by</span> ${o.votes.map(mini).join('')}</div>` : ''}</div>`).join('')}</div>`;
   if (v.feed) b += '<div class="feed"></div>';
   const next = v.next ? (amHost() ? `<button class="btn gold" data-next>${esc(v.next)}</button>` : `<p class="foot" style="text-align:center;margin:0">${esc(P(S.host).n)} moves things along</p>`) : '';
-  app.innerHTML = bar(G.name, v.round ? 'Round ' + v.round : '') + (v.tot ? '<div class="timer"><i></i></div>' : '') + `<section class="sheet ${fresh ? 'in' : ''}">${b}</section>` + (v.scores ? next + board(v.scores) : next) + '<div class="pls" id="prog"></div>';
+  app.innerHTML = bar(G.name, v.label ? esc(v.label) : v.round ? 'Round ' + v.round : '') + (v.tot ? '<div class="timer"><i></i></div>' : '') + `<section class="sheet ${fresh ? 'in' : ''}">${b}</section>` + (v.scores ? next + board(v.scores) : next) + '<div class="pls" id="prog"></div>';
   if (v.pad) { paintAll(); if (v.pad === 'draw') drawing(); } if (v.arena) arena(v.arena === 'still');
   if (fresh) scrollTo({ top: 0, behavior: 'instant' }); if (v.input && !v.pad && matchMedia('(pointer:fine)').matches) $('#in').focus();
 }
@@ -178,7 +178,7 @@ document.addEventListener('click', e => {
   else if (d.kick) dlg(`<h2>Remove ${esc(P(d.kick).n)}?</h2><p>They won’t be able to rejoin this room.</p><button class="btn" data-v="y">Remove</button><button class="btn ghost" data-v="">Cancel</button>`, v => v && host.kick(d.kick));
   else if ('menu' in d) dlg(`<h2>Room ${S.code}</h2>${S.gid && S.gid in MAKE ? `<p>${GAMES.find(g => g.id === S.gid).how}</p>` : ''}${amHost() && S.gid ? '<button class="btn gold" data-v="end">End this game</button>' : ''}<button class="btn" data-v="inv">Invite friends</button><button class="btn ghost" data-v="leave">${amHost() ? 'Close the room' : 'Leave the room'}</button><button class="btn ghost" data-v="">Back</button>`, v => { if (v === 'end') host.lobby(); if (v === 'inv') share(); if (v === 'leave') leave(); });
 });
-const secret = on => e => { const b = e.target.closest && e.target.closest('.secret'); const s = on ? b : $('.secret'); if (!s) return; if (on) e.preventDefault(); s.classList.toggle('hid', !on); s.textContent = on ? s.dataset.secret : 'Hold to see your word'; };
+const secret = on => e => { const b = e.target.closest && e.target.closest('.secret'); const s = on ? b : $('.secret'); if (!s) return; if (on) e.preventDefault(); s.classList.toggle('hid', !on); s.textContent = on ? s.dataset.secret : s.dataset.lab; };
 document.addEventListener('pointerdown', secret(true)); ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, secret(false)));
 document.addEventListener('contextmenu', e => { if (e.target.closest('.secret,canvas,.full')) e.preventDefault(); });
 document.addEventListener('submit', e => {

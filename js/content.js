@@ -238,3 +238,6 @@ Everyday|What colour do you get by mixing blue and yellow paint?|Green|Purple|Or
 Everyday|How many cards are in a standard deck, without jokers?|52|50|54|48
 Everyday|What does a barometer measure?|Air pressure|Humidity|Wind speed|Rainfall
 `.trim().split('\n').map(l => l.split('|'));
+
+// Mafia: how the victim is announced. {n} is their name.
+CONTENT.mafia = ["{n} was found face down in the poutine.", "{n} went out for snacks and never came back.", "{n} was flattened by a runaway Zamboni.", "{n} lost an argument with a moose. The moose had help.", "{n} took a very long nap at the bottom of the lake.", "{n} opened the wrong door at the wrong time.", "All they found of {n} was one flip-flop.", "{n} was last seen getting into a trunk.", "{n} was done in by a suspiciously heavy fruitcake.", "{n} knew too much. Now {n} knows nothing."];

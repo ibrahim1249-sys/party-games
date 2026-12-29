@@ -362,6 +362,67 @@ MAKE.never = H => {
   return g;
 };
 
+MAKE.mafia = H => {
+  const g = base(H); let role = {}, alive = [], night = 0, picks = {}, saved = null, out = null, news = '', clue = '', won = '', picksDay = {};
+  const R = { mafia: 'Mafia', doc: 'Doctor', cop: 'Detective', town: 'Townsperson' };
+  const JOB = { mafia: 'Each night, quietly pick someone to take out. By day, act innocent.', doc: 'Each night, protect one person. Not the same one twice in a row.', cop: 'Each night, check one person to learn if they’re Mafia.', town: 'No powers. Watch, argue and vote out the Mafia.' };
+  const on = p => alive.includes(p), team = r => alive.filter(p => role[p] === r), LIST = ['roles', 'night', 'vote'];
+  const top = o => { const c = {}; Object.values(o).forEach(v => c[v] = (c[v] || 0) + 1); const m = Math.max(0, ...Object.values(c)); return Object.keys(c).filter(k => c[k] === m); };
+  g.who = () => alive;
+  g.check = () => { const w = alive.filter(p => H.isOn(p)); if (g.onAll && LIST.includes(g.ph) && w.length && w.every(p => g.done.has(p))) g.onAll(); else H.push(); };
+  const finished = () => {
+    const m = team('mafia').length; if (m && m < alive.length - m) return false;
+    won = m ? 'mafia' : 'town'; g.ps.forEach(p => { if ((role[p] === 'mafia') === (won === 'mafia')) g.add(p, 100); }); g.to('end'); H.sfx(m ? 'boom' : 'good'); return true;
+  };
+  g.start = () => {
+    g.newRound(); const o = shuffle(g.ps), n = o.length, k = n < 7 ? 1 : n < 11 ? 2 : 3;
+    o.forEach((p, i) => role[p] = i < k ? 'mafia' : i === k ? 'cop' : i === k + 1 && n > 4 ? 'doc' : 'town'); alive = [...g.ps]; g.to('roles', 40, dusk);
+  };
+  const dusk = () => {
+    const gone = alive.filter(p => !H.isOn(p)); alive = alive.filter(p => H.isOn(p)); // anyone whose phone left is out
+    if (gone.length && finished()) return; night++; picks = {}; clue = ''; g.to('night', 45, dawn);
+  };
+  const dawn = () => {
+    const hits = {}; team('mafia').forEach(p => { if (picks[p]) hits[p] = picks[p]; });
+    const t = top(hits), hit = t.length && night > 1 ? pickOne(t) : null, doc = team('doc')[0], safe = doc ? picks[doc] : null; saved = night > 1 && safe || null;
+    const cop = g.ps.find(p => role[p] === 'cop'); if (cop && on(cop) && picks[cop]) { clue = H.name(picks[cop]) + (role[picks[cop]] === 'mafia' ? ' is Mafia' : ' is not Mafia'); }
+    out = hit && hit !== safe ? hit : null;
+    if (out) { alive = alive.filter(p => p !== out); news = deal('mafia', C('mafia')).replace('{n}', H.name(out)); } else news = hit ? 'The Mafia struck, but the doctor got there in time. Nobody died.' : night === 1 ? 'The first night passes quietly. The Mafia is among you.' : 'A quiet night. Nobody died.';
+    if (finished()) return; g.to('day', 240, () => g.to('vote', 45, verdict)); if (out) H.sfx('boom');
+  };
+  const verdict = () => {
+    const t = top(picksDay); out = t.length === 1 && t[0] !== 'skip' ? t[0] : null; if (out) alive = alive.filter(p => p !== out);
+    if (finished()) return; g.to('verdict', 20, dusk);
+  };
+  const to = g.to; g.to = (ph, s, fn) => { if (ph === 'vote') picksDay = {}; to(ph, s, fn); };
+  g.msg = (p, m) => {
+    if (m.a === 'next' && H.isHost(p)) { if (g.ph === 'day') g.to('vote', 45, verdict); else if (g.ph === 'verdict') dusk(); else if (g.ph === 'end') H.over(); return; }
+    if (m.a !== 'pick' || !on(p) || g.done.has(p)) return;
+    if (g.ph === 'roles') g.mark(p);
+    else if (g.ph === 'night' && on(m.i) && (role[p] === 'doc' ? m.i !== saved : m.i !== p) && !(role[p] === 'mafia' && role[m.i] === 'mafia')) { picks[p] = m.i; g.mark(p); }
+    else if (g.ph === 'vote' && (m.i === 'skip' || (on(m.i) && m.i !== p))) { picksDay[p] = m.i; g.mark(p); }
+  };
+  const tally = () => { const c = {}; for (const p in picksDay) (c[picksDay[p]] = c[picksDay[p]] || []).push(p); return Object.entries(c).sort((a, b) => b[1].length - a[1].length).map(([x, v]) => ({ l: x === 'skip' ? 'Skip' : H.name(x), hi: x === out, tag: '', by: [], votes: v })); };
+  const ch = f => alive.filter(f).map(x => ({ i: x, l: H.name(x), who: x }));
+  g.view = p => {
+    const r = role[p], mates = g.ps.filter(x => x !== p && role[x] === 'mafia').map(H.name.bind(H)), me = R[r] + (r === 'mafia' && mates.length ? ', with ' + mates.join(' & ') : '');
+    const v = o => g.v({ label: night ? (g.ph === 'night' ? 'Night ' : 'Day ') + night : 'Roles', ...o });
+    if (g.ph === 'end') return v({ h: won === 'mafia' ? 'The Mafia wins' : 'The town wins', p: (out ? H.name(out) + ' was the last to go. ' : '') + (won === 'mafia' ? 'There’s nobody left to stop them.' : 'Every last one of them is gone.'), scores: g.gain, next: 'Final scores',
+      list: [...g.ps].sort((a, b) => (role[b] === 'mafia') - (role[a] === 'mafia')).map(x => ({ l: H.name(x), hi: role[x] === 'mafia', tag: R[role[x]] + (on(x) ? '' : ', eliminated'), by: [], votes: [] })) });
+    const dead = !on(p), sec = r && !dead ? { secret: me, lab: 'Hold to see your role' } : {}, note = !r ? 'You’re watching this one. You’ll be dealt in next game.' : 'You’re out. Watch, and don’t say a word.';
+    if (g.ph === 'verdict') return v({ h: out ? H.name(out) + ' is voted out' : 'Nobody is voted out', p: out ? 'They were ' + (role[out] === 'mafia' ? 'Mafia!' : 'innocent. Role: ' + R[role[out]] + '.') : 'The town couldn’t agree.', list: tally(), next: 'Night falls' });
+    if (g.ph === 'day') return v({ ...(clue && r === 'cop' && !dead ? { secret: clue, lab: 'Hold to see what you found' } : sec), h: news, p: dead ? note : 'Talk it out. Who’s acting shady?', next: 'Start the vote' });
+    if (dead) return v({ h: g.ph === 'night' ? 'The town is asleep' : g.ph === 'vote' ? 'The town is voting' : 'Roles are being dealt', wait: note, prog: g.ph === 'vote' ? g.prog() : [] });
+    if (g.ph === 'roles') return v({ ...sec, h: 'Check your role', p: 'Hold the black box where nobody else can see it.', prog: g.prog(), ...(g.done.has(p) ? { wait: 'Waiting on the others.' } : { choices: [{ i: 0, l: 'Got it' }] }) });
+    if (g.ph === 'vote') return v({ ...sec, h: 'Who goes?', prog: g.prog(), ...(g.done.has(p) ? { wait: 'Vote is in.' } : { p: 'Most votes is out. A tie saves everyone.', choices: [...ch(x => x !== p), { i: 'skip', l: 'Skip, not sure yet' }] }) });
+    if (g.done.has(p)) return v({ h: 'Night ' + night, wait: r === 'cop' ? 'Noted. You’ll get your answer in the morning.' : 'Done. Keep a straight face.', prog: g.prog() });
+    const want = r === 'mafia' ? team('mafia').filter(x => x !== p && picks[x]).map(x => H.name(x) + ' picked ' + H.name(picks[x])).join('. ') : '';
+    return v({ h: { mafia: night === 1 ? 'Who worries you most?' : 'Who do you take out?', doc: 'Who do you protect?', cop: 'Who do you investigate?', town: 'Who do you suspect?' }[r], prog: g.prog(),
+      p: want ? want + '.' : r === 'town' ? 'Just a hunch. It keeps everyone tapping, so nobody can spot the Mafia.' : night === 1 && (r === 'mafia' || r === 'doc') ? 'Practice round. Nobody dies on the first night.' : JOB[r], choices: ch(x => r === 'mafia' ? role[x] !== 'mafia' : r === 'doc' ? x !== saved : x !== p) });
+  };
+  return g;
+};
+
 const GAMES = [
   { id: 'bluff', n: 'A', s: '♠', name: 'Bluff It', min: 2, blurb: 'Make up a lie, spot the truth.', how: 'Everyone gets a weird true fact with a blank in it. Write a fake answer, then try to pick the real one. 1,000 points for finding the truth, 500 for every friend you fool.' },
   { id: 'punch', n: '2', s: '♥', name: 'Punchline', min: 3, blurb: 'Funniest answer wins.', how: 'Everyone answers the same silly prompt. Answers are shown without names and you vote for the best one. Win the whole room for a bonus.' },
@@ -376,6 +437,7 @@ const GAMES = [
   { id: 'trivia', n: 'J', s: '♣', name: 'Trivia Night', min: 2, blurb: 'Ten questions. Speed counts.', how: 'Ten multiple choice questions from all over. Right answers score more the faster you tap, and streaks add a bonus.' },
   { id: 'react', n: 'Q', s: '♦', name: 'Quick Draw', min: 2, blurb: 'Tap on green. Not before.', how: 'Wait for the screen to go green, then tap as fast as you can. Jump early and you lose points. Watch for fake-outs.' },
   { id: 'truths', n: 'K', s: '♠', name: 'Two Truths', min: 3, blurb: 'Two are true. One is a lie.', how: 'Everyone writes two true things and one lie about themselves. Take turns being guessed. You score for catching lies and for fooling people.' },
+  { id: 'mafia', n: '★', s: '♠', name: 'Mafia', min: 4, blurb: 'Killers by night. Liars by day.', how: 'Everyone gets a secret role. Nobody dies on the first night. After that, each night the Mafia picks a victim, the Doctor protects someone and the Detective checks someone. By day you argue and vote someone out. Town wins by getting rid of all the Mafia; the Mafia wins once they match the town. The phones run it, so nobody has to narrate. Best with 6 or more, all in one room or on a call.' },
   { id: 'never', n: '★', s: '♥', name: 'Never Have I Ever', min: 3, dark: 1, blurb: 'Confess. Everyone sees.', how: 'A confession comes up and you tap “I have” or “Never”. Then everyone sees who’s guilty. Most guilty wins. Don’t want to answer? Let the timer run out.' }
 ];
-const DARK_BLURB = { bluff: 'Filthy facts, filthier lies.', punch: 'Dirtiest answer usually wins.', sketch: 'Yes, you have to draw that.', imposter: 'Same game, worse words.', trail: 'Clean fun. Take a breather.', likely: 'Friendships will be tested.', hive: 'Same gutter, same answer?', ball: 'Size and other numbers.', forehead: 'Act it out. We’re sorry.', bomb: 'Don’t get caught holding it.', trivia: 'Ten very adult questions.', react: 'Don’t go too early.', truths: 'The filthier the better.' };
+const DARK_BLURB = { mafia: 'Same murders, dirtier alibis.', bluff: 'Filthy facts, filthier lies.', punch: 'Dirtiest answer usually wins.', sketch: 'Yes, you have to draw that.', imposter: 'Same game, worse words.', trail: 'Clean fun. Take a breather.', likely: 'Friendships will be tested.', hive: 'Same gutter, same answer?', ball: 'Size and other numbers.', forehead: 'Act it out. We’re sorry.', bomb: 'Don’t get caught holding it.', trivia: 'Ten very adult questions.', react: 'Don’t go too early.', truths: 'The filthier the better.' };

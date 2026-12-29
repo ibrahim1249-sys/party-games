@@ -125,3 +125,5 @@ Slang|What does the eggplant emoji usually mean?|A penis|Dinner|A bruise|Money
   fakes: ["PULL OUT!", "NOT YET, BABY", "TOO SOON", "EDGING…"]
 };
 CONTENT.fakes = ['ORANGE', 'BLUE', 'BANG?', 'NOT YET'];
+
+DARK.mafia = ["{n} was found handcuffed to the bed. Not in the fun way.", "{n} followed a stranger home from the strip club. Bad call.", "{n} died doing what they loved: someone else's spouse.", "{n} forgot the safe word.", "{n} was found in the hot tub wearing only a cowboy hat.", "{n} answered a booty call from the wrong number.", "{n} slipped on the lube. It was no accident.", "{n} was taken out mid walk of shame.", "{n} was crushed by a collapsing sex swing. Someone loosened the bolts.", "{n} went out with a bang."];

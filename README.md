@@ -1,6 +1,6 @@
 # Rumpus
 
-13 party games you play on your phones. No app, no sign-up.
+14 party games you play on your phones. No app, no sign-up.
 
 One person starts a room, everyone else joins with the 4-letter code, QR code or link. Up to 12 players.
 
@@ -19,6 +19,7 @@ One person starts a room, everyone else joins with the 4-letter code, QR code or
 | J | Trivia Night | 2+ |
 | Q | Quick Draw | 2+ |
 | K | Two Truths | 3+ |
+| ★ | Mafia | 4+ |
 
 After Dark is an optional 18+ mode with its own prompts (`js/dark.js`) and one extra game, Never Have I Ever.
 
